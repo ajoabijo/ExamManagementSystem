@@ -1,0 +1,26 @@
+@baseUrl = https://localhost:7001
+
+GET {{baseUrl}}/api/students?search=abi
+Accept: application/json
+
+###
+GET {{baseUrl}}/api/subjects?search=math
+Accept: application/json
+
+###
+GET {{baseUrl}}/api/exams
+Accept: application/json
+
+###
+POST {{baseUrl}}/api/exams
+Content-Type: application/json
+
+{
+  "studentId": 1,
+  "examYear": 2026,
+  "subjects": [
+    { "subjectId": 1, "marks": 78 },
+    { "subjectId": 2, "marks": 64 },
+    { "subjectId": 3, "marks": 91 }
+  ]
+}

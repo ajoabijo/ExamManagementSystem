@@ -1,0 +1,30 @@
+<div class="app-shell">
+  <header class="app-header">
+    <div class="header-inner">
+      <a class="brand" href="#" aria-label="Exam Management home">
+        <span class="brand-mark" aria-hidden="true">
+          <i></i>
+          <i></i>
+          <i></i>
+        </span>
+
+        <span>
+          <strong>Exam Management</strong>
+        </span>
+      </a>
+    </div>
+  </header>
+
+  <main class="page-container">
+    <div class="content-stack">
+      <app-exam-entry
+        (examSaved)="onExamSaved($event)">
+      </app-exam-entry>
+
+      <app-exam-list></app-exam-list>
+    </div>
+  </main>
+
+  <footer class="app-footer">
+  </footer>
+</div>

@@ -1,0 +1,273 @@
+<section class="panel entry-panel" aria-labelledby="entry-title">
+  <div class="panel-heading">
+    <div>
+      <span class="eyebrow">RESULT ENTRY</span>
+      <h2 id="entry-title">Record exam result</h2>
+      <p>Select a student, add one or more subjects, and save the result.</p>
+    </div>
+    <div class="step-badge" aria-label="Step one">01</div>
+  </div>
+
+  <div
+    *ngIf="errorMessage"
+    class="message message-error"
+    role="alert">
+    <span class="message-icon" aria-hidden="true">!</span>
+    <span>{{ errorMessage }}</span>
+  </div>
+
+  <div
+    *ngIf="successMessage"
+    class="message message-success"
+    role="status"
+    aria-live="polite">
+    <span class="message-icon" aria-hidden="true">✓</span>
+    <span>{{ successMessage }}</span>
+  </div>
+
+  <form [formGroup]="examForm" (ngSubmit)="saveExam()" novalidate>
+    <div class="form-grid primary-fields">
+      <div class="field autocomplete-field">
+        <label for="studentSearch">Student <span aria-hidden="true">*</span></label>
+        <div class="input-shell">
+          <span class="input-icon" aria-hidden="true">S</span>
+          <input
+            id="studentSearch"
+            type="text"
+            formControlName="studentSearch"
+            placeholder="Search by student name or email"
+            autocomplete="off"
+            role="combobox"
+            aria-autocomplete="list"
+            [attr.aria-expanded]="showStudentSuggestions"
+            aria-controls="student-options"
+            (input)="onStudentInput()"
+            (focus)="onStudentFocus()"
+            (blur)="onStudentBlur()">
+          <span *ngIf="isStudentLoading" class="input-status">Loading…</span>
+        </div>
+
+        <div
+          *ngIf="showStudentSuggestions"
+          id="student-options"
+          class="suggestions"
+          role="listbox">
+          <button
+            *ngFor="let student of studentSuggestions"
+            type="button"
+            class="suggestion-item"
+            role="option"
+            (mousedown)="selectStudent(student)">
+            <span class="suggestion-avatar" aria-hidden="true">{{ student.studentName.charAt(0) }}</span>
+            <span>
+              <strong>{{ student.studentName }}</strong>
+              <small>{{ student.mail }}</small>
+            </span>
+          </button>
+
+          <div *ngIf="!isStudentLoading && studentSuggestions.length === 0" class="no-option">
+            No matching students found.
+          </div>
+        </div>
+
+        <small
+          class="field-error"
+          *ngIf="studentSelectionTouched && !selectedStudent">
+          Choose a student from the displayed list.
+        </small>
+      </div>
+
+      <div class="field">
+        <label for="examYear">Exam year <span aria-hidden="true">*</span></label>
+        <div class="input-shell">
+          <span class="input-icon" aria-hidden="true">Y</span>
+          <input
+            id="examYear"
+            type="text"
+            inputmode="numeric"
+            maxlength="4"
+            formControlName="examYear"
+            placeholder="Example: 2026">
+        </div>
+        <small
+          class="field-error"
+          *ngIf="examForm.controls.examYear.touched && examForm.controls.examYear.invalid">
+          Enter a four-digit year from 1900 to 2100.
+        </small>
+      </div>
+    </div>
+
+    <div class="section-divider">
+      <div>
+        <span class="section-number">02</span>
+        <h3>Add subjects and marks</h3>
+      </div>
+      <p>Pass mark for every subject: <strong>25</strong></p>
+    </div>
+
+    <div [formGroup]="subjectForm" class="subject-editor">
+      <div class="field autocomplete-field">
+        <label for="subjectSearch">Subject <span aria-hidden="true">*</span></label>
+        <div class="input-shell">
+          <span class="input-icon" aria-hidden="true">B</span>
+          <input
+            id="subjectSearch"
+            type="text"
+            formControlName="subjectSearch"
+            placeholder="Search subject"
+            autocomplete="off"
+            role="combobox"
+            aria-autocomplete="list"
+            [attr.aria-expanded]="showSubjectSuggestions"
+            aria-controls="subject-options"
+            (input)="onSubjectInput()"
+            (focus)="onSubjectFocus()"
+            (blur)="onSubjectBlur()">
+          <span *ngIf="isSubjectLoading" class="input-status">Loading…</span>
+        </div>
+
+        <div
+          *ngIf="showSubjectSuggestions"
+          id="subject-options"
+          class="suggestions"
+          role="listbox">
+          <button
+            *ngFor="let subject of subjectSuggestions"
+            type="button"
+            class="suggestion-item compact"
+            role="option"
+            (mousedown)="selectSubject(subject)">
+            <span class="suggestion-avatar subject-avatar" aria-hidden="true">{{ subject.subjectName.charAt(0) }}</span>
+            <strong>{{ subject.subjectName }}</strong>
+          </button>
+
+          <div *ngIf="!isSubjectLoading && subjectSuggestions.length === 0" class="no-option">
+            No matching subjects found.
+          </div>
+        </div>
+
+        <small
+          class="field-error"
+          *ngIf="subjectSelectionTouched && !selectedSubject">
+          Choose a subject from the displayed list.
+        </small>
+      </div>
+
+      <div class="field marks-field">
+        <label for="marks">Marks <span aria-hidden="true">*</span></label>
+        <div class="input-shell">
+          <span class="input-icon" aria-hidden="true">M</span>
+          <input
+            id="marks"
+            type="number"
+            min="0"
+            max="100"
+            step="1"
+            formControlName="marks"
+            placeholder="0–100"
+            (keydown.enter)="$event.preventDefault(); addSubject()">
+        </div>
+        <small
+          class="field-error"
+          *ngIf="subjectForm.controls.marks.touched && subjectForm.controls.marks.invalid">
+          Marks must be a whole number from 0 to 100.
+        </small>
+      </div>
+
+      <div class="add-action">
+        <button
+          type="button"
+          class="button button-secondary add-button"
+          [disabled]="isSaving"
+          (click)="addSubject()">
+          <span aria-hidden="true">＋</span>
+          Add subject
+        </button>
+      </div>
+    </div>
+
+    <div class="subject-table-wrap" [class.empty]="subjectRows.length === 0">
+      <table *ngIf="subjectRows.length > 0" class="subject-table">
+        <thead>
+          <tr>
+            <th scope="col">#</th>
+            <th scope="col">Subject</th>
+            <th scope="col">Marks</th>
+            <th scope="col">Status</th>
+            <th scope="col" class="align-right">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let row of subjectRows; let index = index; trackBy: trackBySubjectId">
+            <td>{{ index + 1 }}</td>
+            <td><strong>{{ row.subjectName }}</strong></td>
+            <td>{{ row.marks }} / 100</td>
+            <td>
+              <span class="status-pill" [class.pass]="row.marks >= 25" [class.fail]="row.marks < 25">
+                {{ row.marks >= 25 ? 'PASS' : 'FAIL' }}
+              </span>
+            </td>
+            <td class="align-right">
+              <button
+                type="button"
+                class="icon-button danger"
+                [attr.aria-label]="'Remove ' + row.subjectName"
+                [disabled]="isSaving"
+                (click)="removeSubject(row.subjectId)">
+                Remove
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div *ngIf="subjectRows.length === 0" class="empty-state">
+        <div class="empty-icon" aria-hidden="true">＋</div>
+        <strong>No subjects added</strong>
+        <span>Select a subject, enter marks, and click Add subject.</span>
+      </div>
+    </div>
+
+    <div class="result-strip">
+      <div>
+        <span>Subjects</span>
+        <strong>{{ subjectRows.length }}</strong>
+      </div>
+      <div>
+        <span>Total mark</span>
+        <strong>{{ totalMark }}</strong>
+      </div>
+      <div>
+        <span>Average</span>
+        <strong>{{ averageMark | number:'1.0-2' }}</strong>
+      </div>
+      <div>
+        <span>Result</span>
+        <strong
+          class="result-value"
+          [class.pass]="resultStatus === 'PASS'"
+          [class.fail]="resultStatus === 'FAIL'">
+          {{ resultStatus }}
+        </strong>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button
+        type="button"
+        class="button button-ghost"
+        [disabled]="isSaving"
+        (click)="resetForm()">
+        Clear form
+      </button>
+      <button
+        type="submit"
+        class="button button-primary"
+        [disabled]="isSaving">
+        <span *ngIf="!isSaving" aria-hidden="true">✓</span>
+        <span *ngIf="isSaving" class="spinner" aria-hidden="true"></span>
+        {{ isSaving ? 'Saving result…' : 'Save exam result' }}
+      </button>
+    </div>
+  </form>
+</section>

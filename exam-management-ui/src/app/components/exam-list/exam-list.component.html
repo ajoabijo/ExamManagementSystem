@@ -1,0 +1,142 @@
+<section class="panel results-panel" aria-labelledby="results-title">
+  <div class="panel-heading">
+    <div>
+      <span class="eyebrow">SAVED RECORDS</span>
+      <h2 id="results-title">Exam results</h2>
+      <p>Saved student information from ExamMaster and ExamDtls.</p>
+    </div>
+
+    <button
+      type="button"
+      class="refresh-button"
+      [disabled]="isLoading"
+      (click)="loadExams()">
+      <span [class.rotating]="isLoading" aria-hidden="true">↻</span>
+      {{ isLoading ? 'Refreshing…' : 'Refresh' }}
+    </button>
+  </div>
+
+  <div class="summary-grid" *ngIf="exams.length > 0">
+    <div class="summary-card">
+      <span>Total records</span>
+      <strong>{{ exams.length }}</strong>
+    </div>
+    <div class="summary-card pass-card">
+      <span>Passed</span>
+      <strong>{{ passedCount }}</strong>
+    </div>
+    <div class="summary-card fail-card">
+      <span>Failed</span>
+      <strong>{{ failedCount }}</strong>
+    </div>
+    <div class="summary-card updated-card">
+      <span>Last updated</span>
+      <strong>{{ lastUpdated ? (lastUpdated | date:'shortTime') : '—' }}</strong>
+    </div>
+  </div>
+
+  <div *ngIf="errorMessage" class="message message-error" role="alert">
+    <span aria-hidden="true">!</span>
+    <div>
+      <strong>Could not load results</strong>
+      <p>{{ errorMessage }}</p>
+    </div>
+    <button type="button" (click)="loadExams()">Retry</button>
+  </div>
+
+  <div *ngIf="isLoading && exams.length === 0" class="loading-state" aria-live="polite">
+    <span class="loader" aria-hidden="true"></span>
+    <strong>Loading saved results…</strong>
+  </div>
+
+  <div *ngIf="!isLoading && !errorMessage && exams.length === 0" class="empty-state">
+    <div class="empty-symbol" aria-hidden="true">R</div>
+    <strong>No saved exams yet</strong>
+    <span>Newly saved exam results will appear here automatically.</span>
+  </div>
+
+  <div *ngIf="exams.length > 0" class="table-wrap">
+    <table class="results-table">
+      <thead>
+        <tr>
+          <th scope="col">Student</th>
+          <th scope="col">Exam year</th>
+          <th scope="col">Subjects</th>
+          <th scope="col">Total mark</th>
+          <th scope="col">Result</th>
+          <th scope="col">Created</th>
+          <th scope="col" class="align-right">Details</th>
+        </tr>
+      </thead>
+      <tbody>
+        <ng-container *ngFor="let exam of exams; trackBy: trackByMasterId">
+          <tr class="result-row" [class.expanded]="expandedMasterId === exam.masterId">
+            <td>
+              <div class="student-cell">
+                <span class="student-avatar" aria-hidden="true">{{ exam.studentName.charAt(0) }}</span>
+                <span>
+                  <strong>{{ exam.studentName }}</strong>
+                  <small>{{ exam.studentMail }}</small>
+                </span>
+              </div>
+            </td>
+            <td><span class="year-chip">{{ exam.examYear }}</span></td>
+            <td>{{ exam.subjects.length }}</td>
+            <td><strong>{{ exam.totalMark }}</strong></td>
+            <td>
+              <span class="result-badge" [class.pass]="exam.passOrFail === 'PASS'" [class.fail]="exam.passOrFail === 'FAIL'">
+                {{ exam.passOrFail }}
+              </span>
+            </td>
+            <td>
+              <span class="date-primary">{{ exam.createTime | date:'dd MMM yyyy' }}</span>
+              <small class="date-secondary">{{ exam.createTime | date:'shortTime' }}</small>
+            </td>
+            <td class="align-right">
+              <button
+                type="button"
+                class="details-button"
+                [attr.aria-expanded]="expandedMasterId === exam.masterId"
+                (click)="toggleDetails(exam.masterId)">
+                {{ expandedMasterId === exam.masterId ? 'Hide' : 'View' }}
+                <span aria-hidden="true">{{ expandedMasterId === exam.masterId ? '↑' : '↓' }}</span>
+              </button>
+            </td>
+          </tr>
+
+          <tr *ngIf="expandedMasterId === exam.masterId" class="detail-row">
+            <td colspan="7">
+              <div class="detail-card">
+                <div class="detail-header">
+                  <div>
+                    <strong>Subject breakdown</strong>
+                    <span>Master ID: {{ exam.masterId }}</span>
+                  </div>
+                  <span class="final-result" [class.pass]="exam.passOrFail === 'PASS'" [class.fail]="exam.passOrFail === 'FAIL'">
+                    Final result: {{ exam.passOrFail }}
+                  </span>
+                </div>
+
+                <div class="subject-breakdown">
+                  <div *ngFor="let subject of exam.subjects" class="subject-result">
+                    <span>
+                      <strong>{{ subject.subjectName }}</strong>
+                      <small>Pass mark: 25</small>
+                    </span>
+                    <span class="subject-score">
+                      <strong>{{ subject.marks }}</strong>
+                      <small>/ 100</small>
+                    </span>
+                    <span class="mini-status" [class.pass]="subject.marks >= 25" [class.fail]="subject.marks < 25">
+                      {{ subject.marks >= 25 ? 'PASS' : 'FAIL' }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </td>
+          </tr>
+        </ng-container>
+      </tbody>
+    </table>
+  </div>
+</section>
